@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exam Schedule Generator</title>
+  <style>
+    :root {
+      --ink: #1f2937;
+      --muted: #64748b;
+      --line: #d7dee8;
+      --surface: #ffffff;
+      --soft: #f4f7fb;
+      --accent: #176b87;
+      --accent-dark: #104f64;
+      --danger: #b42318;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--soft);
+    }
+
+    main {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 48px;
+    }
+
+    .hero {
+      min-height: 220px;
+      display: grid;
+      align-items: center;
+      padding: 32px;
+      border-radius: 8px;
+      color: #fff;
+      background:
+        linear-gradient(90deg, rgba(10, 42, 55, 0.92), rgba(23, 107, 135, 0.72)),
+        url("https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1600&q=80");
+      background-size: cover;
+      background-position: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    h1, h2 { margin: 0; }
+    h1 {
+      max-width: 760px;
+      font-size: clamp(2rem, 4vw, 3.75rem);
+      line-height: 1.04;
+    }
+
+    h2 {
+      margin-bottom: 16px;
+      font-size: 1.25rem;
+    }
+
+    .lede {
+      max-width: 640px;
+      margin: 14px 0 0;
+      font-size: 1.08rem;
+      line-height: 1.6;
+    }
+
+    .panel, .summary-grid { margin-top: 20px; }
+    .panel {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    button {
+      min-height: 44px;
+      margin-top: 14px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      background: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-dark); }
+    .error {
+      padding: 12px;
+      border-radius: 6px;
+      color: var(--danger);
+      background: #fff3f0;
+    }
+
+    .summary-grid {
+      display: none;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-grid div {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .summary-grid strong {
+      display: block;
+      font-size: 2rem;
+    }
+
+    .summary-grid span { color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #eef4f8; }
+    pre {
+      overflow-x: auto;
+      padding: 16px;
+      border-radius: 8px;
+      background: #16212b;
+      color: #f8fafc;
+    }
+
+    @media (max-width: 720px) {
+      main { width: min(100% - 20px, 1080px); padding-top: 10px; }
+      .hero, .panel { padding: 18px; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">GitHub Pages Version</p>
+        <h1>Exam Schedule Generator</h1>
+        <p class="lede">Upload a dataset and generate a feasible timetable where students never receive overlapping exams.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Upload Dataset</h2>
+      <label for="dataset">Dataset .txt file</label>
+      <input id="dataset" type="file" accept=".txt">
+      <button type="button" id="generate">Generate Schedule</button>
+      <p id="message"></p>
+    </section>
+
+    <section class="summary-grid" id="summary" aria-label="Schedule summary">
+      <div><strong id="courseCount">0</strong><span>Courses</span></div>
+      <div><strong id="slotCount">0</strong><span>Time Slots</span></div>
+      <div><strong id="studentCount">0</strong><span>Students</span></div>
+    </section>
+
+    <section class="panel" id="results" hidden>
+      <h2>Generated Schedule</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Slot</th>
+              <th>Course</th>
+              <th>Duration</th>
+              <th>Room</th>
+              <th>Students</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Dataset Format</h2>
+      <p>Use this format in a plain <code>.txt</code> file:</p>
+      <pre>COURSES:
+CS101 | 120 | S1, S2, S3, S4
+MA101 | 90  | S3, S5, S6
+PH101 | 90  | S1, S7, S8
+EN101 | 60  | S2, S5
+
+ROOMS:
+Hall A | 4
+Hall B | 3
+Lab 1  | 2</pre>
+    </section>
+  </main>
+
+  <script>
+    function parseDataset(text) {
+      let section = null;
+      const courses = [];
+      const rooms = [];
+
+      text.split(/\r?\n/).forEach((rawLine, index) => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) return;
+        const lower = line.toLowerCase();
+        if (lower === "courses:" || lower === "[courses]") {
+          section = "courses";
+          return;
+        }
+        if (lower === "rooms:" || lower === "[rooms]") {
+          section = "rooms";
+          return;
+        }
+        if (!section) throw new Error(`Line ${index + 1}: add a COURSES: or ROOMS: section first.`);
+
+        const parts = line.split("|").map((part) => part.trim());
+        if (section === "courses") {
+          if (parts.length !== 3) throw new Error(`Line ${index + 1}: course rows must be CODE | DURATION_MINUTES | STUDENT_IDS.`);
+          const [code, durationText, studentsText] = parts;
+          const duration = Number.parseInt(durationText, 10);
+          const students = studentsText.split(/[;,]/).map((item) => item.trim()).filter(Boolean);
+          if (!code) throw new Error(`Line ${index + 1}: course code is required.`);
+          if (!Number.isFinite(duration)) throw new Error(`Line ${index + 1}: duration must be a number.`);
+          if (!students.length) throw new Error(`Line ${index + 1}: each course needs at least one student.`);
+          courses.push({ code, duration, students });
+        }
+
+        if (section === "rooms") {
+          if (parts.length !== 2) throw new Error(`Line ${index + 1}: room rows must be ROOM_NAME | CAPACITY.`);
+          const [name, capacityText] = parts;
+          const capacity = Number.parseInt(capacityText, 10);
+          if (!name) throw new Error(`Line ${index + 1}: room name is required.`);
+          if (!Number.isFinite(capacity)) throw new Error(`Line ${index + 1}: capacity must be a number.`);
+          rooms.push({ name, capacity });
+        }
+      });
+
+      if (!courses.length) throw new Error("No courses found.");
+      if (!rooms.length) throw new Error("No rooms found.");
+      return { courses, rooms };
+    }
+
+    function coursesConflict(left, right) {
+      return left.students.some((student) => right.students.includes(student));
+    }
+
+    function generateSchedule(courses, rooms) {
+      const sortedCourses = [...courses].sort((a, b) => b.students.length - a.students.length || a.code.localeCompare(b.code));
+      const sortedRooms = [...rooms].sort((a, b) => a.capacity - b.capacity);
+      const schedule = [];
+
+      sortedCourses.forEach((course) => {
+        const fittingRooms = sortedRooms.filter((room) => room.capacity >= course.students.length);
+        if (!fittingRooms.length) {
+          throw new Error(`No room can fit ${course.code}, which has ${course.students.length} students.`);
+        }
+
+        let slot = 1;
+        while (true) {
+          const examsInSlot = schedule.filter((exam) => exam.slot === slot);
+          const hasStudentConflict = examsInSlot.some((exam) => coursesConflict(course, exam.course));
+          const usedRooms = new Set(examsInSlot.map((exam) => exam.room.name));
+          const availableRoom = fittingRooms.find((room) => !usedRooms.has(room.name));
+
+          if (!hasStudentConflict && availableRoom) {
+            schedule.push({ course, slot, room: availableRoom });
+            break;
+          }
+          slot += 1;
+        }
+      });
+
+      return schedule.sort((a, b) => a.slot - b.slot || a.course.code.localeCompare(b.course.code));
+    }
+
+    function renderSchedule(schedule) {
+      const body = document.querySelector("#scheduleBody");
+      body.innerHTML = "";
+      schedule.forEach((exam) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>Slot ${exam.slot}</td>
+          <td>${exam.course.code}</td>
+          <td>${exam.course.duration} min</td>
+          <td>${exam.room.name}</td>
+          <td>${exam.course.students.join(", ")}</td>
+        `;
+        body.appendChild(row);
+      });
+
+      document.querySelector("#courseCount").textContent = schedule.length;
+      document.querySelector("#slotCount").textContent = new Set(schedule.map((exam) => exam.slot)).size;
+      document.querySelector("#studentCount").textContent = new Set(schedule.flatMap((exam) => exam.course.students)).size;
+      document.querySelector("#summary").style.display = "grid";
+      document.querySelector("#results").hidden = false;
+    }
+
+    document.querySelector("#generate").addEventListener("click", async () => {
+      const file = document.querySelector("#dataset").files[0];
+      const message = document.querySelector("#message");
+      message.className = "";
+      message.textContent = "";
+
+      if (!file) {
+        message.className = "error";
+        message.textContent = "Choose a .txt dataset file first.";
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const { courses, rooms } = parseDataset(text);
+        renderSchedule(generateSchedule(courses, rooms));
+      } catch (error) {
+        message.className = "error";
+        message.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>

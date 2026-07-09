@@ -1,0 +1,10 @@
+COURSES:
+CS101 | 120 | S1, S2, S3, S4
+MA101 | 90  | S3, S5, S6
+PH101 | 90  | S1, S7, S8
+EN101 | 60  | S2, S5
+
+ROOMS:
+Hall A | 4
+Hall B | 3
+Lab 1  | 2
