@@ -1,4 +1,7 @@
 # Exam Schedule Generator
+![Uploading Screenshot 2026-07-15 at 12.34.43 PM.png…]()
+
+
 
 A simple web application for educational institutions to generate conflict-free examination schedules from a `.txt` dataset. The app checks student enrollments so a student is never assigned two exams in the same time slot.
 
@@ -88,8 +91,7 @@ http://127.0.0.1:8000/
 8. After GitHub finishes publishing, open:
 
 ```txt
-https://your-username.github.io/your-repository/
-```
+https://surajjha5911.github.io/exam_scheduler_django/```
 
 ## How scheduling works
 
